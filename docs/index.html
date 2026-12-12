@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartLogix RL | Mohd Owais</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081420;color:#e8f4ff;font:16px/1.5 system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:25px 3vw 55px}header,.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{padding-bottom:17px;border-bottom:1px solid #294254}a,.green,small{color:#54e1c0}a{text-decoration:none}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.045em;line-height:1.1;margin:26px 0 10px}p{color:#aec2d5;margin:8px 0 18px}small{font:600 12px monospace;letter-spacing:1px}section{display:grid;grid-template-columns:2.25fr 1fr;gap:14px}article{background:#102234;border:1px solid #243f55;border-radius:16px;padding:19px;min-width:0}canvas,video{width:100%;display:block;border-radius:9px}canvas{margin:12px 0;background:#081521}button,select{border:0;border-radius:7px;background:#254057;color:white;font:bold 14px system-ui;padding:10px;cursor:pointer}button{background:#60eaca;color:#082331;min-width:78px}input{accent-color:#5ee2c0;flex:1;min-width:70px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 17px}.stats div{background:#172f44;border-radius:8px;padding:10px;color:#a6bccd;font-size:13px}strong{display:block;font-size:26px;color:white;font-variant-numeric:tabular-nums}.bot{padding:12px 0;border-bottom:1px solid #294152}.meter{height:5px;border-radius:5px;margin-top:6px}.bot span{font-size:13px;color:#b5c9d9}h2{margin:38px 0 8px}.bar{margin:13px 0}.bar i{display:block;height:13px;background:#59e1c4;border-radius:2px}.bar div{background:#263c52;flex:1}.bar span{width:110px}video{margin-top:16px}footer{margin-top:26px;color:#b1c7d9;font-size:14px}@media(max-width:760px){section{grid-template-columns:1fr}article{padding:12px}header{font-size:13px}.row{gap:7px}}
+</style>
+<main><header><b>SmartLogix <span class="green">RL</span></b><div class="row"><a href="#results">Benchmark</a><a href="#film">Film</a><a href="SmartLogix-Report.pdf">Technical report ↗</a></div></header>
+<h1>Four robots. One busy warehouse.</h1><p>Replay a 90-mission simulation, inspect a traffic conflict or watch a robot return to charge.</p>
+<section><article><div class="row"><small>HIGH DEMAND · SEED 42</small><b id="tick"></b></div><canvas width="1008" height="672" aria-label="Recorded warehouse grid with four robot trajectories"></canvas>
+<div class="row"><button id="play">Play</button><input type="range" aria-label="Simulation tick" min="0" max="721" value="0"><select aria-label="Ticks per second"><option>4</option><option selected>8</option><option>16</option><option>32</option></select> ticks/s</div></article>
+<article><small>RECORDED RUN</small><div class="stats"></div><div id="robots"></div><p style="font-size:13px;margin-top:22px">Gold pads charge robots. Teal and blue pads mark inbound and outbound stations. Trails show the last 12 ticks.</p><div class="row"><button id="jump">Jump to charging</button><button id="end">Finish</button></div></article></section>
+<h2 id="results">How often did the policy match A*?</h2><p>1,000 single-robot trials on the same layout. Each policy saw identical start and goal pairs. The guard accepted a learned path only when it reached the goal within the A* distance.</p>
+<div class="bar"><span>Original</span><div><i style="width:32.7%;background:#74a6ec"></i></div><b>32.7%</b></div>
+<div class="bar"><span>Midpoint</span><div><i style="width:60.3%;background:#74a6ec"></i></div><b>60.3%</b></div>
+<div class="bar"><span>Final policy</span><div><i style="width:87.9%"></i></div><b>87.9%</b></div>
+<p>The guard still computes A* for comparison. The test measured route length and completion. It did not establish a speed advantage.</p>
+<h2 id="film">Inside the simulator</h2><video controls preload="metadata" poster="dashboard.png" src="SmartLogix-Demo.mp4"></video>
+<footer>Mohd Owais · BCA, Artificial Intelligence &amp; Machine Learning · Galgotias University<br>Simulated warehouse data from SmartLogix RL 1.5.0 · <a href="SmartLogix-Report.pdf">Read the methodology</a></footer></main>
+<script src="run.js"></script><script>
+const $=s=>document.querySelector(s),ctx=$('canvas').getContext('2d'),frames=replay.poses,colors=['#53ebc9','#7db5ff','#ffbd66','#de9cff'],range=$('input'),control=$('#play')
+let pos=0,on=false,t=0,last=-1
+function render(x){
+ pos=Math.min(721,Math.max(0,x));let k=Math.floor(pos),f=frames[k],u=pos-k;ctx.fillStyle='#081521';ctx.fillRect(0,0,1008,672)
+ function tile(x,y,c,n=1){ctx.fillStyle=c;ctx.fillRect(42*x+n,42*y+n,42-2*n,42-2*n)}
+ for(let x=0;x<24;x++)for(let y=0;y<16;y++)tile(x,y,'#11283a')
+ for(let [x,y] of replay.warehouse.blocked){tile(x,y,'#425a70',2);tile(x,y,'#324a60',5);ctx.fillStyle='#658295';ctx.fillRect(42*x+6,42*y+20,30,3)}
+ for(let [key,col] of Object.entries({charging:'#f7b452',inbound:'#26ab9a',outbound:'#438ddd'}))for(let [x,y] of replay.warehouse.stations[key]){tile(x,y,col,2);tile(x,y,'#122337',6)}
+ f[3].forEach(([x,y],i)=>{let next=frames[Math.min(k+1,721)][3][i],a=(x+.5+(next[0]-x)*u)*42,b=(y+.5+(next[1]-y)*u)*42
+ ctx.strokeStyle=colors[i];ctx.lineWidth=4;ctx.globalAlpha=.58;ctx.beginPath();for(let j=Math.max(0,k-12);j<=k;j++){let p=frames[j][3][i];ctx.lineTo(p[0]*42+21,p[1]*42+21)}ctx.lineTo(a,b);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=colors[i];ctx.beginPath();ctx.arc(a,b,18,0,7);ctx.fill();ctx.fillStyle='#0a1625';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.fillText(i+1,a,b+7)})
+ if(last!==k){last=k;range.value=k;$('#tick').textContent='Tick '+k+' / 721';$('.stats').innerHTML=['Delivered','Queued','Replans','Moving'].map((label,i)=>'<div>'+label+'<strong>'+[f[0]+' / 90',f[1],f[2],f[3].filter(r=>r[3]==='moving').length][i]+'</strong></div>').join('')
+ $('#robots').innerHTML=f[3].map((r,i)=>'<div class="bot"><div class="row"><b style="color:'+colors[i]+'">R-0'+(i+1)+'</b><span>'+r[3].replaceAll('_',' ')+'</span><b>'+r[2]+'%</b></div><div class="meter" style="background:'+colors[i]+';width:'+r[2]+'%"></div></div>').join('')}
+ if(pos===721)pause()
+}
+function pause(){on=false;control.textContent=pos===721?'Replay':'Play'}
+function draw(now){if(on)render(pos+Math.min(100,now-t)*Number($('select').value)/1000);t=now;requestAnimationFrame(draw)}
+control.onclick=()=>{if(on)return pause();if(pos===721)render(0);on=true;control.textContent='Pause'}
+range.oninput=()=>{render(+range.value);pause()};$('#jump').onclick=()=>{render(436);pause()};$('#end').onclick=()=>render(721);render(16);requestAnimationFrame(draw)
+</script></html>
