@@ -1,10 +1,18 @@
-# SmartLogix RL · v2.2.0
+# SmartLogix RL · Warehouse robot navigation with MaskablePPO and A*
+
+**Mohd Owais** · Galgotias University · BCA (AI & ML) · v2.2.0
+
+[Project portfolio](https://smartlogix-rl.poisedbetta9.chatgpt.site/) · [Technical report](https://smartlogix-rl.poisedbetta9.chatgpt.site/SmartLogix-RL-Report.pdf) · [Replay data and Python checks](https://smartlogix-rl.poisedbetta9.chatgpt.site/evidence.zip)
 
 Four simulated robots share aisles and chargers while a learned navigation policy proposes routes. A* checks the route length and fills in when the policy falls short.
 
 [Interactive replay](https://mohdowais8.github.io/SmartLogix-RL/) · [40-second video](https://mohdowais8.github.io/SmartLogix-RL/SmartLogix-Demo.mp4) · [Download the Windows project and source](https://github.com/mohdowais8/SmartLogix-RL/raw/refs/heads/main/SmartLogix-RL.zip)
 
 [![Four robots at tick 241 of a high-demand warehouse simulation](docs/SmartLogix-Cover.png)](https://mohdowais8.github.io/SmartLogix-RL/)
+
+## How a route is chosen
+
+The React dashboard sends missions to FastAPI. The simulator asks MaskablePPO for a route and computes an A* reference. If the learned route is incomplete or longer, the simulator uses A*. Fleet traffic can still trigger a replan.
 
 ## Reproduce the run
 
@@ -25,9 +33,13 @@ Separately, each policy saw the same 1,000 single-robot trials on a fixed layout
 | Midpoint | 984 | 603 | 397 |
 | Final | 1,000 | 879 | 121 |
 
+The shortest-route match rate rose from 32.7% to 87.9% (+55.2 percentage points). Replacing 121 detours removed 360 steps from the final policy’s 14,894 steps. Computing A* for every trial means this comparison cannot establish a speed advantage.
+
 The final guarded routes totalled 14,534 cells, matching the A* reference. The test measures path length on one map. Real-world savings and performance on unfamiliar layouts remain open questions.
 
 [Raw evaluation results](docs/comparison22.jsonl) · [Release checks and limitations](docs/REPORT.md)
+
+Run `python docs/verify_replay.py` from the repository root with Python 3 to check the 722 recorded frames for rack entries, shared cells, position jumps and head-on swaps. The script also checks the aggregate policy counts. It runs on recorded data without retraining.
 
 ## Project layout inside the ZIP
 
@@ -46,3 +58,4 @@ From backend, run these checks with the application dependencies installed.
     python optimize.py
 
 Mohd Owais · BCA AI/ML · Galgotias University. Student project developed with AI-assisted coding and documentation.
+
